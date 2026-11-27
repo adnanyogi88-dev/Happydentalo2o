@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, CalendarDays, ChartNoAxesCombined,
+  Activity, ArrowDownRight, ArrowUpRight, CalendarDays, BarChart3,
   ChevronDown, CircleHelp, ClipboardList, Filter, LayoutDashboard, LogOut,
-  Menu, MessageCircle, Plus, Search, Settings, ShieldCheck, Users, Wallet,
+  Menu, Plus, Search, Settings, ShieldCheck, Users, Wallet,
   X, MapPin, Clock3, MoreHorizontal
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -43,7 +43,7 @@ function App() {
     { label: "Booking", icon: CalendarDays },
     { label: "Kunjungan", icon: ClipboardList },
     { label: "Transaksi", icon: Wallet },
-    { label: "Laporan Marketing", icon: ChartNoAxesCombined },
+    { label: "Laporan Marketing", icon: BarChart3 },
   ];
 
   async function signOut() {
@@ -51,7 +51,7 @@ function App() {
     setNotice("Sesi demo ditutup. Autentikasi Supabase akan aktif setelah konfigurasi environment tersedia.");
   }
 
-  function addDemoLead(event: React.FormEvent<HTMLFormElement>) {
+  function addDemoLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") || "").trim();
@@ -141,7 +141,7 @@ function App() {
                 <SourceBar label="Organic & SEO" value="18%" width={18} color="source-green"/>
                 <SourceBar label="Referral / lainnya" value="12%" width={12} color="source-orange"/>
               </div>
-              <div className="source-note"><ChartNoAxesCombined size={16}/> Data ilustrasi untuk rancangan dashboard.</div>
+              <div className="source-note"><BarChart3 size={16}/> Data ilustrasi untuk rancangan dashboard.</div>
             </div>
           </section>
 
@@ -163,7 +163,7 @@ function App() {
   );
 }
 
-function StatCard({ label, value, change, positive, detail, icon, tone }: { label: string; value: string; change: string; positive: boolean; detail: string; icon: React.ReactNode; tone: string }) {
+function StatCard({ label, value, change, positive, detail, icon, tone }: { label: string; value: string; change: string; positive: boolean; detail: string; icon: ReactNode; tone: string }) {
   return <div className="stat-card"><div className="stat-top"><span>{label}</span><div className={`stat-icon ${tone}`}>{icon}</div></div><div className="stat-value">{value}</div><div className="stat-bottom"><span className={positive ? "trend-up" : "trend-down"}>{positive ? <ArrowUpRight size={14}/> : <ArrowDownRight size={14}/>} {change}</span><small>{detail}</small></div></div>;
 }
 function FunnelRow({ label, value, percent, color }: { label: string; value: string; percent: number; color: string }) {
