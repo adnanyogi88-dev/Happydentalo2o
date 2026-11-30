@@ -22,8 +22,14 @@ Deno.serve(async (request) => {
   if (!authorization) return json({ error: "Unauthorized" }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-  const secretKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY");
+  const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+  const publishableKey = (publishableKeys ? JSON.parse(publishableKeys).default : null)
+    ?? Deno.env.get("SUPABASE_ANON_KEY")
+    ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  const secretKey = (secretKeys ? JSON.parse(secretKeys).default : null)
+    ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+    ?? Deno.env.get("SUPABASE_SECRET_KEY");
   if (!supabaseUrl || !publishableKey || !secretKey) {
     return json({ error: "Konfigurasi Supabase Edge Function belum lengkap." }, 500);
   }
