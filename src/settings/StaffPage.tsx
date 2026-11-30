@@ -24,6 +24,7 @@ export default function StaffPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -41,6 +42,7 @@ export default function StaffPage() {
       setLoading(false);
       return;
     }
+    setCurrentUserId(authData.user.id);
     const { data: ownProfile, error: ownError } = await supabase.from("user_profiles")
       .select("role,is_active").eq("user_id", authData.user.id).maybeSingle();
     const allowed = !ownError && ownProfile?.role === "super_admin" && ownProfile?.is_active === true;
@@ -79,6 +81,10 @@ export default function StaffPage() {
   }
 
   function openEdit(person: Staff) {
+    if (person.user_id === currentUserId) {
+      setError("Perubahan role akun yang sedang digunakan tidak diizinkan. Minta Super Admin lain untuk mengubahnya.");
+      return;
+    }
     setEditing(person);
     setForm({ full_name: person.full_name, email: person.email ?? "", role: person.role, branch_id: person.branch_id ?? "" });
     setError("");
@@ -96,6 +102,17 @@ export default function StaffPage() {
       return;
     }
     if (editing) {
+      if (editing.user_id === currentUserId) {
+        setError("Akun yang sedang digunakan tidak dapat mengubah role sendiri.");
+        setSaving(false);
+        return;
+      }
+      const activeSuperAdmins = staff.filter((person) => person.role === "super_admin" && person.is_active).length;
+      if (editing.role === "super_admin" && editing.is_active && activeSuperAdmins <= 1 && form.role !== "super_admin") {
+        setError("Organisasi harus memiliki minimal satu Super Admin aktif.");
+        setSaving(false);
+        return;
+      }
       const { error: updateError } = await supabase.from("user_profiles").update({
         full_name: form.full_name.trim(),
         role: form.role,
@@ -132,6 +149,10 @@ export default function StaffPage() {
     if (!supabase || !isSuperAdmin) return;
     if (person.user_id === (await supabase.auth.getUser()).data.user?.id) {
       setError("Akun yang sedang digunakan tidak dapat dinonaktifkan dari halaman ini.");
+      return;
+    }
+    if (person.role === "super_admin" && person.is_active && staff.filter((item) => item.role === "super_admin" && item.is_active).length <= 1) {
+      setError("Super Admin aktif terakhir tidak dapat dinonaktifkan.");
       return;
     }
     const { error: updateError } = await supabase.from("user_profiles")
@@ -178,7 +199,7 @@ export default function StaffPage() {
               <td><span className="staff-role">{roleLabel(person.role)}</span></td>
               <td><span className="staff-branch">{person.branch_id ? branchMap.get(person.branch_id) ?? "Cabang tidak ditemukan" : "Semua cabang"}</span></td>
               <td><span className={`staff-status ${person.is_active ? "active" : "inactive"}`}><i/>{person.is_active ? "Aktif" : "Nonaktif"}</span></td>
-              <td><div className="staff-actions"><button title="Edit hak akses" onClick={() => openEdit(person)}><Pencil size={14}/> Edit</button><button onClick={() => void toggleStatus(person)} disabled={person.user_id === undefined}>{person.is_active ? "Nonaktifkan" : "Aktifkan"}</button></div></td>
+              <td><div className="staff-actions"><button title={person.user_id === currentUserId ? "Akun sendiri tidak dapat diedit di sini" : "Edit hak akses"} onClick={() => openEdit(person)} disabled={person.user_id === currentUserId}><Pencil size={14}/> Edit</button><button onClick={() => void toggleStatus(person)} disabled={person.user_id === currentUserId || (person.role === "super_admin" && person.is_active && staff.filter((item) => item.role === "super_admin" && item.is_active).length <= 1)}>{person.user_id === currentUserId ? "Akun sendiri" : person.is_active ? "Nonaktifkan" : "Aktifkan"}</button></div></td>
             </tr>)}
           </tbody></table></div>
         )}
