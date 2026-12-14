@@ -46,6 +46,28 @@ export default function BranchPerformancePage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sync, setSync] = useState<{ status: string; finished_at: string | null; message: string | null } | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  async function loadSync() {
+    if (!supabase) return;
+    const { data } = await supabase.from("ad_sync_runs").select("status, finished_at, message").order("started_at", { ascending: false }).limit(1).maybeSingle();
+    setSync(data);
+  }
+  useEffect(() => { void loadSync(); }, []);
+
+  async function syncNow() {
+    if (!supabase) return;
+    setSyncing(true); setError("");
+    const { data, error: e } = await supabase.functions.invoke("sync-meta-ads", { body: { days: 7 } });
+    if (e) {
+      let msg = e.message;
+      try { const body = await (e as { context?: Response }).context?.json(); if (body?.error) msg = body.error; } catch { /* keep */ }
+      setError(`Sinkron Meta gagal: ${msg}`);
+    } else if (data?.problems?.length) setError(`Sinkron sebagian: ${data.problems.join(" | ")}`);
+    setSyncing(false);
+    await loadSync(); await load();
+  }
 
   useEffect(() => {
     if (!supabase) return;
@@ -106,12 +128,14 @@ export default function BranchPerformancePage() {
         <div className="heading-actions">
           <label className="bp-select"><MapPin size={15}/><select value={branchId} onChange={(e) => setBranchId(e.target.value)}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
           <label className="bp-select"><select value={year} onChange={(e) => setYear(Number(e.target.value))}>{[2026, 2025].map((y) => <option key={y}>{y}</option>)}</select></label>
-          <button className="button button-light" onClick={() => void load()}><RefreshCw size={15}/> Muat ulang</button>
+          <button className="button button-light" onClick={() => void syncNow()} disabled={syncing}><RefreshCw size={15} className={syncing ? "bp-spin" : ""}/> {syncing ? "Menyinkronkan…" : "Sinkron Meta"}</button>
         </div>
       </div>
 
-      <div className="bp-tabs" role="tablist">
+      <div className="bp-toolbar"><div className="bp-tabs" role="tablist">
         {CHANNELS.map((c) => <button key={c.key} role="tab" aria-selected={channel === c.key} className={channel === c.key ? "active" : ""} onClick={() => setChannel(c.key)}>{c.label}</button>)}
+      </div>
+      {sync && <span className={`bp-sync bp-sync-${sync.status}`}>Sinkron Meta terakhir: {sync.finished_at ? new Date(sync.finished_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "berjalan"} · {sync.status === "success" ? "berhasil" : sync.status === "failed" ? "gagal" : sync.status}</span>}
       </div>
 
       {error && <div className="branch-error"><CircleAlert size={16}/><span>{error}</span></div>}

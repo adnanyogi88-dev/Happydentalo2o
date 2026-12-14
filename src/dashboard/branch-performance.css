@@ -16,3 +16,8 @@
 .bp-bar span { display: block; height: 100%; background: #8fc0e8; border-radius: 4px; }
 .bp-bar b { min-width: 28px; text-align: right; }
 @media (max-width: 720px) { .bp-tabs { width: 100%; overflow-x: auto; } .bp-kpi .stat-value { font-size: 22px; } }
+.bp-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.bp-sync { font-size: 12.5px; color: #5b6b7d; }
+.bp-sync-failed { color: #b42318; }
+.bp-spin { animation: bp-spin 1s linear infinite; }
+@keyframes bp-spin { to { transform: rotate(360deg); } }

@@ -4,3 +4,7 @@ project_id = "tchwreahywenlzriwpwy"
 [functions.invite-staff]
 # The function verifies the caller's session and Super Admin role itself.
 verify_jwt = false
+
+[functions.sync-meta-ads]
+# Authenticates the scheduler (Vault secret) or a marketing/admin user itself.
+verify_jwt = false

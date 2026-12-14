@@ -9,6 +9,8 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import BranchesPage from "./settings/BranchesPage";
 import StaffPage from "./settings/StaffPage";
 import BranchPerformancePage from "./dashboard/BranchPerformancePage";
+import LeadsPage from "./leads/LeadsPage";
+import { BookingPage, TransactionsPage, VisitsPage } from "./operations/OperationsPages";
 
 type LeadStatus = "Baru" | "Dihubungi" | "Follow-up" | "Booking" | "Hadir" | "Konversi";
 type Lead = { id: string; name: string; phone: string; branch: string; source: string; campaign: string; status: LeadStatus; date: string };
@@ -109,7 +111,7 @@ function App() {
           <div className="topbar-right"><span className="system-status"><i/> Sistem siap</span><div className="topbar-divider"/><div className="profile-avatar small">AD</div><span className="topbar-user">Admin Demo</span><ChevronDown size={15}/></div>
         </header>
 
-        <div className="page-content">{activeNav === "Cabang & Staf" ? <BranchesPage /> : activeNav === "Manajemen Staf" ? <StaffPage /> : (isSupabaseConfigured && (activeNav === "Ringkasan" || activeNav === "Laporan Marketing")) ? <BranchPerformancePage /> : <>
+        <div className="page-content">{activeNav === "Cabang & Staf" ? <BranchesPage /> : activeNav === "Manajemen Staf" ? <StaffPage /> : (isSupabaseConfigured && (activeNav === "Ringkasan" || activeNav === "Laporan Marketing")) ? <BranchPerformancePage /> : (isSupabaseConfigured && activeNav === "Leads") ? <LeadsPage /> : (isSupabaseConfigured && activeNav === "Booking") ? <BookingPage /> : (isSupabaseConfigured && activeNav === "Kunjungan") ? <VisitsPage /> : (isSupabaseConfigured && activeNav === "Transaksi") ? <TransactionsPage /> : <>
           <div className="page-heading">
             <div><div className="eyebrow">JUMAT, 27 NOVEMBER 2026 <span>•</span> OVERVIEW</div><h1>{activeNav === "Ringkasan" ? "Ringkasan bisnis" : activeNav}</h1><p>Pantau performa marketing dan perjalanan calon pasien dari satu tempat.</p></div>
             <div className="heading-actions"><button className="button button-light"><CalendarDays size={16}/> 30 hari terakhir <ChevronDown size={14}/></button><button className="button button-primary" onClick={() => setShowNewLead(true)}><Plus size={17}/> Tambah lead</button></div>
