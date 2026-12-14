@@ -1,0 +1,6 @@
+# Supabase project: Happydentalo2o (tchwreahywenlzriwpwy)
+project_id = "tchwreahywenlzriwpwy"
+
+[functions.invite-staff]
+# The function verifies the caller's session and Super Admin role itself.
+verify_jwt = false

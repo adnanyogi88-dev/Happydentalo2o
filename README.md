@@ -24,7 +24,17 @@ Without Supabase environment variables, the dashboard opens in preview mode with
 
 ## Database
 
-The initial schema is in `supabase/migrations/202611270001_initial_crm.sql`. Review and apply it only to a dedicated development project. Do not apply it to a production project before security review and testing.
+Supabase project: **Happydentalo2o** (`tchwreahywenlzriwpwy`). All migrations in `supabase/migrations/` are applied in filename order:
+
+1. `202611270001_initial_crm.sql` – tables, enums, RLS
+2. `202611270002_harden_branch_scope.sql` – branch isolation for child records
+3. `202611270003_explicit_authenticated_grants.sql` – Data API grants
+4. `20261130093648_staff_management.sql` – staff profiles, Super Admin helper
+5. `20261214093000_branch_management.sql` – Super Admin branch CRUD + last-Super-Admin guard
+
+Edge Function `invite-staff` lives in `supabase/functions/` (see `supabase/config.toml`).
+
+First Super Admin: create the user in Supabase Auth, then insert a `user_profiles` row with role `super_admin`.
 
 ## Cloudflare Pages
 
@@ -32,7 +42,7 @@ Build command: `npm run build`
 
 Build output directory: `dist`
 
-Set the two Vite Supabase environment variables in the Cloudflare Pages project settings. Only the publishable key belongs in frontend environment variables. Never expose a Supabase secret/service-role key in the browser.
+`.env.production` holds the public Supabase URL and publishable key. Cloudflare Pages environment variables with the same names override it, so keep them identical or remove them. Only the publishable key belongs in frontend environment variables. Never expose a Supabase secret/service-role key in the browser.
 
 ## Privacy and security
 
