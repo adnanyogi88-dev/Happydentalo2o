@@ -8,3 +8,11 @@ verify_jwt = false
 [functions.sync-meta-ads]
 # Authenticates the scheduler (Vault secret) or a marketing/admin user itself.
 verify_jwt = false
+
+[functions.wa-webhook]
+# Called by Meta; authenticity is checked with the X-Hub-Signature-256 header.
+verify_jwt = false
+
+[functions.wa-send]
+# Checks the caller's session and branch access itself.
+verify_jwt = false
