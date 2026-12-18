@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, CircleAlert, Eye, MapPin, MessageCircle, MousePointerClick, RefreshCw, Target, Wallet } from "lucide-react";
+import { BarChart3, CircleAlert, Eye, MapPin, MessageCircle, MousePointerClick, RefreshCw, Target, TrendingUp, Wallet } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import "./branch-performance.css";
 
@@ -123,10 +123,11 @@ export default function BranchPerformancePage() {
           {showAds && <Kpi icon={<MousePointerClick size={18}/>} label="Link klik" value={total.hasAds ? fmt(total.linkClicks) : "—"} sub={total.hasAds ? `CTR ${pct(total.linkClicks, total.impressions)}` : ""}/>}
           <Kpi icon={<MessageCircle size={18}/>} label="Lead WA (rekap cabang)" value={fmt(total.leads)} sub={`${fmt(total.prospects)} prospek · ${pct(total.prospects, total.leads)}`}/>
           <Kpi icon={<Target size={18}/>} label="Deal" value={fmt(total.deals)} sub={`Prospek → deal ${pct(total.deals, total.prospects)}`}/>
-          <Kpi icon={<BarChart3 size={18}/>} label="Revenue" value={rp(total.revenue)} sub={showCost && total.hasAds ? `ROAS ${ratio(adMonths.revenue, total.spend)} · CPL ${per(total.spend, adMonths.leads)}` : "dari rekap cabang"}/>
+          <Kpi icon={<BarChart3 size={18}/>} label="Revenue" value={rp(total.revenue)} sub={showCost && total.hasAds ? `CPL ${per(total.spend, adMonths.leads)}` : "dari rekap cabang"}/>
+          <Kpi icon={<TrendingUp size={18}/>} label="ROAS" value={total.hasAds && total.spend > 0 ? ratio(adMonths.revenue, total.spend) : "—"} sub={total.hasAds && total.spend > 0 ? `${rp(adMonths.revenue)} ÷ ${rp(total.spend)} spend` : channel === "GOOGLE_ADS" ? "Belum ada data spend Google Ads" : "Belum ada data iklan"}/>
         </section>
 
-        {showAds && missingAdMonths.length > 0 && <div className="bp-note"><CircleAlert size={15}/><span>Data iklan Meta belum tersedia untuk {missingAdMonths.join(", ")}. {showCost ? " CPL dan ROAS dihitung hanya dari bulan yang punya data iklan." : ""}</span></div>}
+        {showAds && missingAdMonths.length > 0 && <div className="bp-note"><CircleAlert size={15}/><span>Data iklan Meta belum tersedia untuk {missingAdMonths.join(", ")}. {showCost ? " CPL dan ROAS dihitung hanya dari bulan yang punya data iklan." : " ROAS dihitung hanya dari bulan yang punya data iklan."}</span></div>}
 
         <div className="panel bp-table-panel">
           <div className="panel-heading"><div><h2>Rincian per bulan</h2><p>{channel === "ALL" ? "Semua kanal" : CHANNELS.find((c) => c.key === channel)?.label} · {year}</p></div></div>
@@ -134,18 +135,18 @@ export default function BranchPerformancePage() {
             <th>BULAN</th>
             {showAds && <><th>SPEND</th><th>IMPRESI</th><th>LINK KLIK</th><th>CTR</th><th>CPC</th><th>CHAT WA (META)</th></>}
             <th>LEAD WA</th><th>PROSPEK</th><th>DEAL</th><th>REVENUE</th>
-            {showCost && <><th>CPL</th><th>ROAS</th></>}
+            {showCost && <th>CPL</th>}<th>ROAS</th>
           </tr></thead><tbody>
             {monthly.map((m, i) => (m.leads || m.hasAds) ? <tr key={MONTHS[i]}>
               <td><b>{MONTHS[i]}</b></td>
               {showAds && (m.hasAds ? <><td>{rp(m.spend)}</td><td>{fmt(m.impressions)}</td><td>{fmt(m.linkClicks)}</td><td>{pct(m.linkClicks, m.impressions)}</td><td>{per(m.spend, m.linkClicks)}</td><td>{fmt(m.conversations)}</td></> : <td colSpan={6} className="bp-muted">Data iklan belum tersedia</td>)}
               <td><div className="bp-bar"><i><span style={{ width: `${(m.leads / maxLeads) * 100}%` }}/></i><b>{fmt(m.leads)}</b></div></td>
               <td>{fmt(m.prospects)}</td><td>{fmt(m.deals)}</td><td>{rp(m.revenue)}</td>
-              {showCost && <><td>{m.hasAds ? per(m.spend, m.leads) : "—"}</td><td>{m.hasAds ? ratio(m.revenue, m.spend) : "—"}</td></>}
+              {showCost && <td>{m.hasAds ? per(m.spend, m.leads) : "—"}</td>}<td>{m.hasAds && m.spend > 0 ? ratio(m.revenue, m.spend) : "—"}</td>
             </tr> : null)}
             {monthly.every((m) => !m.leads && !m.hasAds) && <tr><td colSpan={13} className="empty-state">Belum ada data untuk filter ini.</td></tr>}
           </tbody></table></div>
-          <div className="table-footer"><span>Lead, prospek, deal & revenue dari rekap WA cabang. Impresi, klik & spend dari Meta Ads.</span></div>
+          <div className="table-footer"><span>Lead, prospek, deal & revenue dari rekap WA cabang. Impresi, klik & spend dari Meta Ads. ROAS = revenue ÷ spend iklan{channel === "ALL" ? " (revenue semua kanal, spend Meta Ads)" : ""}.</span></div>
         </div>
       </>}
     </section>
