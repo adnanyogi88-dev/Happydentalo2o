@@ -76,19 +76,20 @@ export default function BranchPerformancePage() {
     return out;
   }, [rows, channel]);
 
-  // ROAS always uses Meta Ads only: revenue from leads with channel META_ADS ÷ Meta spend,
-  // counted only for months that actually have Meta ad data.
+  // ROAS uses only paid-ad channels: revenue from leads of that ad channel ÷ its spend,
+  // counted only for months that actually have ad data. "Semua kanal" = Meta + Google combined.
+  const adChannels = channel === "ALL" ? ["META_ADS", "GOOGLE_ADS"] : [channel];
   const metaMonthly = useMemo(() => {
     const out = MONTHS.map(() => empty());
-    for (const r of rows) if (r.channel === "META_ADS") add(out[new Date(r.month).getUTCMonth()], r);
+    for (const r of rows) if (adChannels.includes(r.channel)) add(out[new Date(r.month).getUTCMonth()], r);
     return out;
-  }, [rows]);
+  }, [rows, channel]); // eslint-disable-line react-hooks/exhaustive-deps
   const roasOf = (m: Agg) => (m.hasAds && m.spend > 0 ? ratio(m.revenue, m.spend) : "—");
   const metaRoas = useMemo(() => metaMonthly.reduce((t, m) => {
     if (m.hasAds && m.spend > 0) { t.revenue += m.revenue; t.spend += m.spend; }
     return t;
   }, { revenue: 0, spend: 0 }), [metaMonthly]);
-  const showRoas = channel !== "GOOGLE_ADS";
+  const showRoas = true;
 
   const total = useMemo(() => monthly.reduce((t, m) => {
     t.leads += m.leads; t.prospects += m.prospects; t.deals += m.deals; t.revenue += m.revenue;
@@ -104,9 +105,9 @@ export default function BranchPerformancePage() {
 
   const maxLeads = Math.max(1, ...monthly.map((m) => m.leads));
   const branch = branches.find((b) => b.id === branchId);
-  const showAds = channel !== "GOOGLE_ADS";
+  const showAds = true;
   // CPL & ROAS only make sense when leads and spend come from the same channel.
-  const showCost = channel === "META_ADS";
+  const showCost = channel !== "ALL";
   const missingAdMonths = MONTHS.filter((_, i) => monthly[i].leads > 0 && !monthly[i].hasAds);
 
   return (
@@ -137,17 +138,17 @@ export default function BranchPerformancePage() {
           <Kpi icon={<MessageCircle size={18}/>} label="Lead WA (rekap cabang)" value={fmt(total.leads)} sub={`${fmt(total.prospects)} prospek · ${pct(total.prospects, total.leads)}`}/>
           <Kpi icon={<Target size={18}/>} label="Deal" value={fmt(total.deals)} sub={`Prospek → deal ${pct(total.deals, total.prospects)}`}/>
           <Kpi icon={<BarChart3 size={18}/>} label="Revenue (semua)" value={rp(total.revenue)} sub={showCost && total.hasAds ? `CPL ${per(total.spend, adMonths.leads)}` : "dari rekap cabang, setahun"}/>
-          <Kpi icon={<BarChart3 size={18}/>} label="Revenue dari iklan" value={showRoas && metaRoas.spend > 0 ? rp(metaRoas.revenue) : "—"} sub={showRoas && metaRoas.spend > 0 ? "Lead Meta Ads, bulan yang ada data iklan" : "Belum ada data iklan Meta"}/>
-          <Kpi icon={<TrendingUp size={18}/>} label="ROAS (Meta Ads)" value={showRoas && metaRoas.spend > 0 ? ratio(metaRoas.revenue, metaRoas.spend) : "—"} sub={!showRoas ? "Belum ada data spend Google Ads" : metaRoas.spend > 0 ? `${rp(metaRoas.revenue)} ÷ ${rp(metaRoas.spend)} spend` : "Belum ada data iklan Meta"}/>
+          <Kpi icon={<BarChart3 size={18}/>} label="Revenue dari iklan" value={showRoas && metaRoas.spend > 0 ? rp(metaRoas.revenue) : "—"} sub={showRoas && metaRoas.spend > 0 ? "Lead dari iklan, bulan yang ada data iklan" : "Belum ada data iklan"}/>
+          <Kpi icon={<TrendingUp size={18}/>} label="ROAS" value={showRoas && metaRoas.spend > 0 ? ratio(metaRoas.revenue, metaRoas.spend) : "—"} sub={metaRoas.spend > 0 ? `${rp(metaRoas.revenue)} ÷ ${rp(metaRoas.spend)} spend` : "Belum ada data iklan"}/>
         </section>
 
-        {showAds && missingAdMonths.length > 0 && <div className="bp-note"><CircleAlert size={15}/><span>Data iklan Meta belum tersedia untuk {missingAdMonths.join(", ")}. {showCost ? " CPL dan ROAS dihitung hanya dari bulan yang punya data iklan." : " ROAS dihitung hanya dari bulan yang punya data iklan."}</span></div>}
+        {showAds && missingAdMonths.length > 0 && <div className="bp-note"><CircleAlert size={15}/><span>Data iklan belum tersedia untuk {missingAdMonths.join(", ")}. {showCost ? " CPL dan ROAS dihitung hanya dari bulan yang punya data iklan." : " ROAS dihitung hanya dari bulan yang punya data iklan."}</span></div>}
 
         <div className="panel bp-table-panel">
           <div className="panel-heading"><div><h2>Rincian per bulan</h2><p>{channel === "ALL" ? "Semua kanal" : CHANNELS.find((c) => c.key === channel)?.label} · {year}</p></div></div>
           <div className="table-wrap"><table className="bp-table"><thead><tr>
             <th>BULAN</th>
-            {showAds && <><th>SPEND</th><th>IMPRESI</th><th>LINK KLIK</th><th>CTR</th><th>CPC</th><th>CHAT WA (META)</th></>}
+            {showAds && <><th>SPEND</th><th>IMPRESI</th><th>LINK KLIK</th><th>CTR</th><th>CPC</th><th>{channel === "GOOGLE_ADS" ? "KONVERSI" : "CHAT WA (META)"}</th></>}
             <th>LEAD WA</th><th>PROSPEK</th><th>DEAL</th><th>REVENUE</th>
             {showCost && <th>CPL</th>}{showRoas && <th>ROAS</th>}
           </tr></thead><tbody>
@@ -160,7 +161,7 @@ export default function BranchPerformancePage() {
             </tr> : null)}
             {monthly.every((m) => !m.leads && !m.hasAds) && <tr><td colSpan={13} className="empty-state">Belum ada data untuk filter ini.</td></tr>}
           </tbody></table></div>
-          <div className="table-footer"><span>Lead, prospek, deal & revenue dari rekap WA cabang. Impresi, klik & spend dari Meta Ads. ROAS = revenue lead Meta Ads ÷ spend Meta Ads, hanya bulan yang ada data iklannya.</span></div>
+          <div className="table-footer"><span>Lead, prospek, deal & revenue dari rekap WA cabang. Impresi, klik & spend dari Meta Ads / Google Ads. ROAS = revenue lead dari iklan ÷ spend iklan, hanya bulan yang ada data iklannya.</span></div>
         </div>
       </>}
     </section>
