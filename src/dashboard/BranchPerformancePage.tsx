@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, CircleAlert, Eye, MapPin, MessageCircle, MousePointerClick, RefreshCw, Target, TrendingUp, Wallet } from "lucide-react";
+import { BarChart3, CircleAlert, Eye, MapPin, MessageCircle, RefreshCw, Target, TrendingUp, Wallet } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import "./branch-performance.css";
 
@@ -134,10 +134,10 @@ export default function BranchPerformancePage() {
         <section className="bp-kpis">
           {showAds && <Kpi icon={<Wallet size={18}/>} label="Spend iklan" value={total.hasAds ? rp(total.spend) : "—"} sub={total.hasAds ? `CPC ${per(total.spend, total.linkClicks)}` : "Belum ada data iklan"}/>}
           {showAds && <Kpi icon={<Eye size={18}/>} label="Impresi" value={total.hasAds ? fmt(total.impressions) : "—"} sub={total.hasAds ? `CPM ${per(total.spend * 1000, total.impressions)}` : ""}/>}
-          {showAds && <Kpi icon={<MousePointerClick size={18}/>} label="Link klik" value={total.hasAds ? fmt(total.linkClicks) : "—"} sub={total.hasAds ? `CTR ${pct(total.linkClicks, total.impressions)}` : ""}/>}
           <Kpi icon={<MessageCircle size={18}/>} label="Lead WA (rekap cabang)" value={fmt(total.leads)} sub={`${fmt(total.prospects)} prospek · ${pct(total.prospects, total.leads)}`}/>
           <Kpi icon={<Target size={18}/>} label="Deal" value={fmt(total.deals)} sub={`Prospek → deal ${pct(total.deals, total.prospects)}`}/>
-          <Kpi icon={<BarChart3 size={18}/>} label="Revenue" value={rp(total.revenue)} sub={showCost && total.hasAds ? `CPL ${per(total.spend, adMonths.leads)}` : "dari rekap cabang"}/>
+          <Kpi icon={<BarChart3 size={18}/>} label="Revenue (semua)" value={rp(total.revenue)} sub={showCost && total.hasAds ? `CPL ${per(total.spend, adMonths.leads)}` : "dari rekap cabang, setahun"}/>
+          <Kpi icon={<BarChart3 size={18}/>} label="Revenue dari iklan" value={showRoas && metaRoas.spend > 0 ? rp(metaRoas.revenue) : "—"} sub={showRoas && metaRoas.spend > 0 ? "Lead Meta Ads, bulan yang ada data iklan" : "Belum ada data iklan Meta"}/>
           <Kpi icon={<TrendingUp size={18}/>} label="ROAS (Meta Ads)" value={showRoas && metaRoas.spend > 0 ? ratio(metaRoas.revenue, metaRoas.spend) : "—"} sub={!showRoas ? "Belum ada data spend Google Ads" : metaRoas.spend > 0 ? `${rp(metaRoas.revenue)} ÷ ${rp(metaRoas.spend)} spend` : "Belum ada data iklan Meta"}/>
         </section>
 
