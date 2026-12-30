@@ -16,3 +16,6 @@ verify_jwt = false
 [functions.wa-send]
 # Checks the caller's session and branch access itself.
 verify_jwt = false
+
+[functions.sheet-webhook]
+verify_jwt = false
